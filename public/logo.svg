@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="MotorGas">
+  <rect width="200" height="200" fill="#ffffff"/>
+  <!-- "Motor" -->
+  <text x="100" y="80" text-anchor="middle"
+        font-family="'Arial Rounded MT Bold', 'Nunito', 'Segoe UI', Arial, sans-serif"
+        font-weight="800" font-size="62" letter-spacing="1" fill="#57524d">Motor</text>
+  <!-- green panel with the curved bottom-right corner -->
+  <path d="M4 92 H196 V146 Q196 170 172 172 L4 178 Z" fill="#23bf03"/>
+  <!-- "GAS" -->
+  <text x="100" y="160" text-anchor="middle"
+        font-family="'Arial Rounded MT Bold', 'Nunito', 'Segoe UI', Arial, sans-serif"
+        font-weight="800" font-size="66" letter-spacing="4" fill="#ffffff">GAS</text>
+</svg>
