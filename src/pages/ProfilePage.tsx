@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
-import { Briefcase, CheckCircle2, ChevronRight, Eye, EyeOff, Hash, KeyRound, LogOut, Mail, MapPin, Phone, X } from 'lucide-react'
-import { changePassword, getProfile, logout, Profile, SessionExpired } from '../api'
-import { ErrorBox, PageShell, Spinner } from '../ui'
+import { Briefcase, CheckCircle2, ChevronRight, Eye, EyeOff, Hash, KeyRound, Mail, MapPin, Phone, X } from 'lucide-react'
+import { changePassword, getProfile, Profile, SessionExpired } from '../api'
+import { ErrorBox, PageShell, SignOutButton, Spinner } from '../ui'
 
 const cap = (s: string | null) => (s ? s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : null)
 
@@ -120,7 +120,6 @@ const ChangePasswordSheet: React.FC<{ onClose: () => void; onDone: () => void; o
 export const ProfilePage: React.FC<{ onBack: () => void; onSignOut: (notice?: string) => void }> = ({ onBack, onSignOut }) => {
   const [p, setP] = useState<Profile | null>(null)
   const [error, setError] = useState('')
-  const [signingOut, setSigningOut] = useState(false)
   const [changing, setChanging] = useState(false)
   const [notice, setNotice] = useState('')
 
@@ -178,13 +177,7 @@ export const ProfilePage: React.FC<{ onBack: () => void; onSignOut: (notice?: st
             <ChevronRight className="h-5 w-5 text-gray-400" />
           </button>
 
-          <button
-            onClick={() => { setSigningOut(true); logout().finally(() => onSignOut()) }}
-            disabled={signingOut}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white py-3 text-sm font-semibold text-red-700 shadow-sm ring-1 ring-red-100 hover:bg-red-50 disabled:opacity-60"
-          >
-            <LogOut className="h-4 w-4" /> Sign out
-          </button>
+          <SignOutButton onSignOut={onSignOut} />
         </>
       )}
       {changing && (

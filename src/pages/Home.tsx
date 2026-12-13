@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { CalendarCheck, ChevronRight, Clock, Loader2, LogIn, LogOut, Luggage, MapPin, UserRound } from 'lucide-react'
-import { checkIn, checkOut, getMe, LocationState, locationTracker, logout, Me, SessionExpired } from '../api'
+import { CalendarCheck, ChevronRight, Loader2, LogIn, LogOut, Luggage, MapPin, Megaphone, UserRound } from 'lucide-react'
+import { checkIn, checkOut, getMe, LocationState, locationTracker, Me, SessionExpired } from '../api'
 import { CameraCapture } from '../CameraCapture'
 import { fmtDuration, minutesBetween, nairobiStamp, timeOf } from '../format'
-import { Logo, Spinner } from '../ui'
+import { Logo, SignOutButton, Spinner } from '../ui'
 import { InstallCard } from '../install'
 
-export type Route = 'home' | 'attendance' | 'leaves' | 'leave-history' | 'shift-history' | 'profile'
+export type Route = 'home' | 'attendance' | 'leaves' | 'leave-history' | 'shift-history' | 'notices' | 'profile'
 
 /** Current Nairobi time, ticking every second. */
 function useNairobiClock() {
@@ -49,6 +49,7 @@ type NavItem = {
 }
 const NAV: NavItem[] = [
   { route: 'attendance', label: 'Attendance', hint: 'Shifts, hours & calendar', icon: CalendarCheck, tile: 'bg-brand-50 text-brand-700', accent: 'bg-brand-200' },
+  { route: 'notices', label: 'Notice board', hint: 'News & announcements from HR', icon: Megaphone, tile: 'bg-rose-50 text-rose-600', accent: 'bg-rose-200' },
   { route: 'leaves', label: 'Leaves', hint: 'Request leave & balances', icon: Luggage, tile: 'bg-amber-50 text-amber-600', accent: 'bg-amber-200' },
   { route: 'profile', label: 'Profile', hint: 'Your details & password', icon: UserRound, tile: 'bg-sky-50 text-sky-600', accent: 'bg-sky-200' },
 ]
@@ -62,7 +63,6 @@ export const HomeScreen: React.FC<{ onSignOut: (notice?: string) => void; go: (r
   const [camera, setCamera] = useState<'in' | 'out' | null>(null) // camera open for this action
   const [sending, setSending] = useState('') // label while sending ('' = idle)
   const [loc, setLoc] = useState<LocationState>(locationTracker.state)
-  const [signingOut, setSigningOut] = useState(false)
 
   const handle = useCallback(
     (e: unknown) => {
@@ -176,9 +176,6 @@ export const HomeScreen: React.FC<{ onSignOut: (notice?: string) => void; go: (r
       <main className="mx-auto -mt-10 max-w-md space-y-4 px-4">
         {/* Check-in card */}
         <section className="rounded-2xl bg-white px-4 py-4 text-center shadow-lg">
-          <div className="flex items-center justify-center gap-1 text-[10px] font-medium uppercase tracking-wide text-gray-400">
-            <Clock className="h-3 w-3" /> Nairobi time
-          </div>
           <div className="font-mono text-3xl font-bold tabular-nums text-gray-900">{clock}</div>
           <div className="text-xs text-gray-500">
             {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
@@ -239,7 +236,12 @@ export const HomeScreen: React.FC<{ onSignOut: (notice?: string) => void; go: (r
                   <Icon className="h-5 w-5" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-gray-900">{label}</span>
+                  <span className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+                    {label}
+                    {route === 'notices' && !!me?.unread_notices && (
+                      <span className="rounded-full bg-rose-600 px-1.5 py-px text-[10px] font-bold text-white">{me.unread_notices} new</span>
+                    )}
+                  </span>
                   <span className="block truncate text-xs text-gray-500">{hint}</span>
                 </span>
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-50 text-gray-400 transition group-hover:bg-gray-100 group-hover:text-gray-600">
@@ -248,17 +250,7 @@ export const HomeScreen: React.FC<{ onSignOut: (notice?: string) => void; go: (r
               </button>
             ))}
 
-            <button
-              onClick={() => {
-                if (!window.confirm('Sign out of the check-in app?')) return
-                setSigningOut(true)
-                logout().finally(() => onSignOut())
-              }}
-              disabled={signingOut}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white py-3 text-sm font-semibold text-red-600 shadow-sm ring-1 ring-red-100 transition hover:bg-red-50 active:scale-[0.99] disabled:opacity-60"
-            >
-              {signingOut ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />} Sign out
-            </button>
+            <SignOutButton onSignOut={onSignOut} />
           </div>
         </section>
       </main>

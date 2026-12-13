@@ -1,41 +1,106 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { CheckCircle2, ChevronLeft, ChevronRight, History, Paperclip, Plus, X } from 'lucide-react'
 import { getLeaves, LeaveBalance, MyLeave, requestLeave, SessionExpired } from '../api'
-import { fmtDays, nairobiStamp } from '../format'
+import { dateOf, fmtDays, nairobiStamp } from '../format'
+import { STATUS } from './LeaveHistoryPage'
 import { ErrorBox, PageShell, Spinner } from '../ui'
 
-// One soft colour per card (cycled); full class names so Tailwind keeps them.
-const CARD_COLORS = [
-  { bg: 'from-sky-100 to-blue-50', text: 'text-blue-700', bar: 'bg-blue-500', track: 'bg-blue-200/60', dot: 'bg-blue-200/50' },
-  { bg: 'from-emerald-100 to-teal-50', text: 'text-emerald-700', bar: 'bg-emerald-500', track: 'bg-emerald-200/60', dot: 'bg-emerald-200/50' },
-  { bg: 'from-violet-100 to-purple-50', text: 'text-violet-700', bar: 'bg-violet-500', track: 'bg-violet-200/60', dot: 'bg-violet-200/50' },
-  { bg: 'from-amber-100 to-orange-50', text: 'text-orange-700', bar: 'bg-orange-500', track: 'bg-orange-200/60', dot: 'bg-orange-200/50' },
-  { bg: 'from-rose-100 to-pink-50', text: 'text-rose-700', bar: 'bg-rose-500', track: 'bg-rose-200/60', dot: 'bg-rose-200/50' },
-  { bg: 'from-cyan-100 to-sky-50', text: 'text-cyan-700', bar: 'bg-cyan-500', track: 'bg-cyan-200/60', dot: 'bg-cyan-200/50' },
-  { bg: 'from-indigo-100 to-blue-50', text: 'text-indigo-700', bar: 'bg-indigo-500', track: 'bg-indigo-200/60', dot: 'bg-indigo-200/50' },
-  { bg: 'from-lime-100 to-green-50', text: 'text-green-700', bar: 'bg-green-500', track: 'bg-green-200/60', dot: 'bg-green-200/50' },
-]
+// One accent colour per leave type (cycled); full class names so Tailwind keeps them.
+const ACCENTS = ['bg-brand-500', 'bg-sky-500', 'bg-violet-500', 'bg-amber-500', 'bg-rose-500', 'bg-cyan-500', 'bg-indigo-500', 'bg-lime-600']
 
-const BalanceCard: React.FC<{ b: LeaveBalance; index: number }> = ({ b, index }) => {
-  const c = CARD_COLORS[index % CARD_COLORS.length]
+const BalanceRow: React.FC<{ b: LeaveBalance; index: number; onOpen: () => void }> = ({ b, index, onOpen }) => {
+  const accent = ACCENTS[index % ACCENTS.length]
   const left = b.entitled && b.remaining != null ? Math.max(0, Math.min(100, (b.remaining / b.entitled) * 100)) : 0
   return (
-    <div className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${c.bg} p-4 shadow-sm`}>
-      <div className={`pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full ${c.dot}`} />
-      <div className="relative">
-        <div className={`truncate text-xs font-semibold ${c.text}`}>{b.name}</div>
-        <div className="mt-1 flex items-baseline gap-1">
-          <span className="text-2xl font-bold leading-none text-gray-900">{b.remaining == null ? '—' : fmtDays(b.remaining)}</span>
-          <span className="text-xs text-gray-500">{b.entitled != null ? `of ${fmtDays(b.entitled)} days` : 'days'}</span>
+    <li>
+      <button onClick={onOpen} className="block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-sm ring-1 ring-gray-100 hover:bg-gray-50 active:scale-[0.99]">
+        <div className="flex items-center gap-2">
+          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${accent}`} />
+          <span className="min-w-0 flex-1 truncate text-sm font-medium text-gray-800">{b.name}</span>
+          <span className="shrink-0 text-sm tabular-nums">
+            <span className="font-bold text-gray-900">{b.remaining == null ? '—' : fmtDays(b.remaining)}</span>
+            {b.entitled != null && <span className="text-gray-400"> / {fmtDays(b.entitled)}</span>}
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-gray-300" />
         </div>
         {b.entitled != null && (
-          <div className={`mt-3 h-1.5 overflow-hidden rounded-full ${c.track}`}>
-            <div className={`h-full rounded-full ${c.bar}`} style={{ width: `${left}%` }} />
+          <div className="ml-[18px] mr-6 mt-2 h-1 overflow-hidden rounded-full bg-gray-100">
+            <div className={`h-full rounded-full ${accent}`} style={{ width: `${left}%` }} />
           </div>
         )}
-        <div className="mt-2 text-[11px] text-gray-500">
-          {fmtDays(b.taken)} taken
-          {b.pending > 0 && <span className="ml-1 rounded-full bg-white/70 px-1.5 py-0.5 font-medium text-amber-700">{fmtDays(b.pending)} pending</span>}
+        <div className="ml-[18px] mr-6 mt-1.5 flex justify-between text-[11px] text-gray-400">
+          <span>
+            {fmtDays(b.taken)} taken
+            {b.pending > 0 && <span className="text-amber-600"> · {fmtDays(b.pending)} pending</span>}
+          </span>
+          <span>days left</span>
+        </div>
+      </button>
+    </li>
+  )
+}
+
+/** Pop-up with one leave type's balance and its requests for the year. */
+const LeaveTypeSheet: React.FC<{ b: LeaveBalance; index: number; year: number; leaves: MyLeave[]; onClose: () => void }> = ({
+  b, index, year, leaves, onClose,
+}) => {
+  const accent = ACCENTS[index % ACCENTS.length]
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const stats: { label: string; value: string; tone?: string }[] = [
+    { label: 'Left', value: b.remaining == null ? '—' : fmtDays(b.remaining) },
+    { label: 'Taken', value: fmtDays(b.taken) },
+    { label: 'Pending', value: fmtDays(b.pending), tone: b.pending > 0 ? 'text-amber-600' : undefined },
+  ]
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} className="flex max-h-[85vh] w-full max-w-md flex-col rounded-t-3xl bg-white shadow-xl sm:rounded-3xl">
+        <div className="flex items-center gap-2 px-5 pb-3 pt-5">
+          <span className={`h-3 w-3 shrink-0 rounded-full ${accent}`} />
+          <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-gray-900">{b.name}</h2>
+          <span className="text-xs text-gray-400">{year}</span>
+          <button onClick={onClose} className="rounded-full p-1.5 text-gray-500 hover:bg-gray-100" aria-label="Close"><X className="h-5 w-5" /></button>
+        </div>
+
+        <div className="mx-5 grid grid-cols-3 gap-2">
+          {stats.map((x) => (
+            <div key={x.label} className="rounded-xl bg-gray-50 px-3 py-2 text-center">
+              <div className={`text-lg font-bold tabular-nums ${x.tone ?? 'text-gray-900'}`}>{x.value}</div>
+              <div className="text-[11px] text-gray-500">{x.label}</div>
+            </div>
+          ))}
+        </div>
+        {b.entitled != null && <p className="mx-5 mt-2 text-center text-[11px] text-gray-400">{fmtDays(b.entitled)} days a year</p>}
+
+        <div className="mt-3 min-h-0 flex-1 overflow-y-auto border-t border-gray-100 px-5 pb-6">
+          {leaves.length === 0 ? (
+            <p className="py-8 text-center text-sm text-gray-400">No {b.name.toLowerCase()} in {year}.</p>
+          ) : (
+            <ul className="divide-y divide-gray-100">
+              {leaves.map((l) => {
+                const st = STATUS[l.status] ?? { label: l.status, tone: 'bg-gray-100 text-gray-600' }
+                return (
+                  <li key={l.id} className="flex items-center gap-3 py-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-medium text-gray-800">
+                        {l.start_date === l.end_date ? dateOf(l.start_date) : `${dateOf(l.start_date)} – ${dateOf(l.end_date)}`}
+                      </div>
+                      <div className="text-xs text-gray-500">
+                        {fmtDays(l.days)} day{l.days === 1 ? '' : 's'}{l.is_half_day ? ' (half day)' : ''}
+                      </div>
+                      {l.reason && <div className="mt-0.5 truncate text-xs text-gray-400">{l.reason}</div>}
+                    </div>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${st.tone}`}>{st.label}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
         </div>
       </div>
     </div>
@@ -198,6 +263,7 @@ export const LeavesPage: React.FC<{ onBack: () => void; onHistory: () => void; o
   const [error, setError] = useState('')
   const [requesting, setRequesting] = useState(false)
   const [notice, setNotice] = useState('')
+  const [openType, setOpenType] = useState<number | null>(null)
 
   const load = useCallback(() => {
     setLoading(true)
@@ -260,13 +326,31 @@ export const LeavesPage: React.FC<{ onBack: () => void; onHistory: () => void; o
             {balances.length === 0 ? (
               <p className="rounded-2xl bg-white px-4 py-6 text-center text-sm text-gray-400 shadow-sm">No leave types set up yet.</p>
             ) : (
-              <div className="grid grid-cols-2 gap-3">
-                {balances.map((b, i) => <BalanceCard key={b.type_id} b={b} index={i} />)}
-              </div>
+              <ul className="space-y-2.5">
+                {balances.map((b, i) => (
+                  <BalanceRow key={b.type_id} b={b} index={i} onOpen={() => setOpenType(b.type_id)} />
+                ))}
+              </ul>
             )}
           </section>
         </>
       )}
+      {(() => {
+        const i = balances.findIndex((b) => b.type_id === openType)
+        if (i < 0) return null
+        const b = balances[i]
+        return (
+          <LeaveTypeSheet
+            b={b}
+            index={i}
+            year={year}
+            onClose={() => setOpenType(null)}
+            leaves={leaves
+              .filter((l) => l.leave_type_id === b.type_id && l.start_date.slice(0, 4) <= String(year) && l.end_date.slice(0, 4) >= String(year))
+              .sort((p, q) => q.start_date.localeCompare(p.start_date))}
+          />
+        )
+      })()}
       {requesting && (
         <RequestLeaveSheet
           balances={balances}

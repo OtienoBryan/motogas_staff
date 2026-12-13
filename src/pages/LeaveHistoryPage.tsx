@@ -4,7 +4,7 @@ import { getLeaveAttachmentLink, getLeaves, MyLeave, SessionExpired } from '../a
 import { dateOf, fmtDays } from '../format'
 import { ErrorBox, PageShell, Spinner } from '../ui'
 
-const STATUS: Record<string, { label: string; tone: string }> = {
+export const STATUS: Record<string, { label: string; tone: string }> = {
   pending: { label: 'Pending', tone: 'bg-amber-50 text-amber-700' },
   approved: { label: 'Approved', tone: 'bg-emerald-50 text-emerald-700' },
   rejected: { label: 'Rejected', tone: 'bg-red-50 text-red-700' },

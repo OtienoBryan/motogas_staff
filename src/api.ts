@@ -13,6 +13,7 @@ export interface Me {
   open_shift: ShiftSummary | null
   done_today: boolean
   recent: ShiftSummary[]
+  unread_notices?: number
 }
 
 export class SessionExpired extends Error {}
@@ -54,10 +55,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T
 }
 
-export async function login(employeeNo: string, password: string) {
+export async function login(email: string, password: string) {
   const r = await request<{ token: string; staff: { id: number; name: string; employee_no: string } }>('/login', {
     method: 'POST',
-    body: JSON.stringify({ employee_no: employeeNo, password }),
+    body: JSON.stringify({ email, password }),
   })
   localStorage.setItem(TOKEN_KEY, r.token)
   return r
@@ -83,6 +84,7 @@ export interface LeaveBalance {
 }
 export interface MyLeave {
   id: number
+  leave_type_id: number
   type_name: string | null
   start_date: string
   end_date: string
@@ -114,6 +116,21 @@ export const getLeaveAttachmentLink = (id: number) => request<{ url: string }>(`
 
 export const changePassword = (current_password: string, new_password: string) =>
   request<{ message: string }>('/password', { method: 'POST', body: JSON.stringify({ current_password, new_password }) })
+
+export interface StaffNotice {
+  id: number
+  title: string
+  body: string
+  priority: 'normal' | 'important'
+  pinned: boolean
+  for_station: boolean // posted for your station only
+  expires_on: string | null
+  created_at: string // 'YYYY-MM-DD HH:mm:ss' Nairobi
+  updated_at: string
+  is_read: boolean
+}
+export const getNotices = () => request<{ unread: number; notices: StaffNotice[] }>('/notices')
+export const markNoticesRead = () => request<{ unread: number }>('/notices/read-all', { method: 'POST' })
 
 export interface Profile {
   name: string

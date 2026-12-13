@@ -7,12 +7,13 @@ import { AttendancePage } from './pages/AttendancePage'
 import { LeavesPage } from './pages/LeavesPage'
 import { LeaveHistoryPage } from './pages/LeaveHistoryPage'
 import { ShiftHistoryPage } from './pages/ShiftHistoryPage'
+import { NoticesPage } from './pages/NoticesPage'
 import { ProfilePage } from './pages/ProfilePage'
 
 /* ── login ── */
 
 const LoginScreen: React.FC<{ onDone: () => void; notice?: string }> = ({ onDone, notice }) => {
-  const [employeeNo, setEmployeeNo] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(notice ?? '')
@@ -20,10 +21,10 @@ const LoginScreen: React.FC<{ onDone: () => void; notice?: string }> = ({ onDone
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    if (!employeeNo.trim() || !password) return setError('Enter your employee ID and password.')
+    if (!email.trim() || !password) return setError('Enter your email address and password.')
     setBusy(true)
     try {
-      await login(employeeNo.trim(), password)
+      await login(email.trim(), password)
       onDone()
     } catch (err) {
       setError((err as Error).message)
@@ -38,15 +39,18 @@ const LoginScreen: React.FC<{ onDone: () => void; notice?: string }> = ({ onDone
       <form onSubmit={submit} className="mx-auto mt-10 w-full max-w-sm space-y-4 rounded-2xl bg-white p-6 shadow-xl">
         <h1 className="text-center text-lg font-semibold text-gray-900">Sign in</h1>
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">Employee ID</label>
+          <label className="mb-1 block text-sm font-medium text-gray-700">Email address</label>
           <input
-            value={employeeNo}
-            onChange={(e) => setEmployeeNo(e.target.value)}
-            inputMode="text"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            inputMode="email"
             autoComplete="username"
             autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
             className="w-full rounded-lg border border-gray-300 px-3 py-3 text-base focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200"
-            placeholder="e.g. 12"
+            placeholder="name@company.com"
           />
         </div>
         <div>
@@ -75,7 +79,7 @@ const LoginScreen: React.FC<{ onDone: () => void; notice?: string }> = ({ onDone
 
 /* ── pages: #/attendance, #/shift-history, #/leaves, #/leave-history, #/profile (the phone's back button works) ── */
 
-const ROUTES: Route[] = ['home', 'attendance', 'shift-history', 'leaves', 'leave-history', 'profile']
+const ROUTES: Route[] = ['home', 'attendance', 'shift-history', 'notices', 'leaves', 'leave-history', 'profile']
 const routeFromHash = (): Route => {
   const r = window.location.hash.replace(/^#\/?/, '').split('?')[0] as Route
   return ROUTES.includes(r) ? r : 'home'
@@ -124,6 +128,8 @@ const App: React.FC = () => {
       return <LeavesPage onBack={back} onHistory={() => go('leave-history')} onSignOut={signOut} />
     case 'leave-history':
       return <LeaveHistoryPage onBack={back} onSignOut={signOut} />
+    case 'notices':
+      return <NoticesPage onBack={back} onSignOut={signOut} />
     case 'profile':
       return <ProfilePage onBack={back} onSignOut={signOut} />
     default:
