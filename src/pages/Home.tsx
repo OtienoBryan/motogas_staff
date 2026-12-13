@@ -4,6 +4,7 @@ import { checkIn, checkOut, getMe, LocationState, locationTracker, logout, Me, S
 import { CameraCapture } from '../CameraCapture'
 import { fmtDuration, minutesBetween, nairobiStamp, timeOf } from '../format'
 import { Logo, Spinner } from '../ui'
+import { InstallCard } from '../install'
 
 export type Route = 'home' | 'attendance' | 'leaves' | 'leave-history' | 'shift-history' | 'profile'
 
@@ -221,6 +222,8 @@ export const HomeScreen: React.FC<{ onSignOut: (notice?: string) => void; go: (r
           {success && <p className="mt-3 rounded-xl bg-brand-50 px-3 py-2 text-xs text-brand-900">{success}</p>}
           {error && <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
         </section>
+
+        <InstallCard />
 
         {/* Shortcuts */}
         <section>
